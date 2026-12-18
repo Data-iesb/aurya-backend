@@ -8,6 +8,7 @@ data:
   AWS_DEFAULT_REGION: "us-east-1"
   FAST_MODEL: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
   PRIMARY_MODEL: "us.anthropic.claude-sonnet-4-6"
+  VIAJANTE_MODEL: "us.anthropic.claude-haiku-5-5"
   TRINO_HOST: "trino.dataiesb.com"
   TRINO_PORT: "443"
   TRINO_HTTP_SCHEME: "https"

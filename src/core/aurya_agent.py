@@ -14,16 +14,16 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from src.prompts.prompts import ROUTER_PROMPT, get_examples
-from src.prompts.temas import TEMA_PREFIX, EDUCACIONAL_MODE_PROMPTS
+from src.prompts.temas import TEMA_PREFIX, EDUCACIONAL_MODE_PROMPTS, viajante as VIAJANTE_PROMPT
 from src.prompts.response_prompts import AURYA_SUFFIX
-from src.core import iesb_rag
+from src.core import iesb_rag, viajante_rag
 from src.core.trino import TrinoConnection
 from src.core.llm_provider import get_llm
 from src.core.react_agent import ReActSQLAgent
 from src.core.token_callback import TokenUsageCallback
 
 # Temas respondidos por RAG (sem SQL)
-RAG_TEMAS = {"iesb", "educacional"}
+RAG_TEMAS = {"iesb", "educacional", "viajante"}
 
 # Mensagens de histórico incluídas no prompt de geração (RAG e SQL)
 HISTORY_MESSAGES = 20
@@ -55,6 +55,7 @@ class AuryaAgent:
             role="primary", temperature=0.0, max_tokens=4096,
             stop_sequences=["\nObservation"],
         )
+        self.viajante_llm = get_llm(role="viajante", temperature=0.0, max_tokens=4096)
 
         self.sql_agent = _AuryaReActAgent(
             llm=self.llm_primary, db=None,
@@ -156,6 +157,27 @@ class AuryaAgent:
             tema = state.get("category", "iesb")
             prev = state["messages"][:-1] if len(state["messages"]) > 1 else []
 
+            conversation_context = ""
+            if prev:
+                conversation_context = "\nHistórico da conversa:\n"
+                for msg in prev[-HISTORY_MESSAGES:]:
+                    role = "Usuário" if msg.__class__.__name__ == "HumanMessage" else "Atena"
+                    conversation_context += f"{role}: {msg.content}\n\n"
+
+            if tema == "viajante":
+                sections = await asyncio.to_thread(viajante_rag.load_sections)
+                context = viajante_rag.build_prompt_context(sections)
+                prompt = (
+                    f"{VIAJANTE_PROMPT}\n\n"
+                    f"{context}\n"
+                    f"{conversation_context}\n"
+                    f"Pergunta: {state['input']}"
+                )
+                response = await self.viajante_llm.ainvoke([HumanMessage(content=prompt)])
+                state["output"] = viajante_rag.resolve_citations(str(response.content), sections)
+                state["timing"]["rag_agent"] = time.time() - start
+                return state
+
             if tema == "educacional":
                 prefix = EDUCACIONAL_MODE_PROMPTS.get(
                     state.get("mode") or "aluno", EDUCACIONAL_MODE_PROMPTS["aluno"]
@@ -166,13 +188,6 @@ class AuryaAgent:
                 tag = "guias"
 
             trechos = await asyncio.to_thread(iesb_rag.search, state["input"], 4, tema)
-
-            conversation_context = ""
-            if prev:
-                conversation_context = "\nHistórico da conversa:\n"
-                for msg in prev[-HISTORY_MESSAGES:]:
-                    role = "Usuário" if msg.__class__.__name__ == "HumanMessage" else "Atena"
-                    conversation_context += f"{role}: {msg.content}\n\n"
 
             prompt = (
                 f"{prefix}\n\n"
@@ -185,10 +200,16 @@ class AuryaAgent:
             state["timing"]["rag_agent"] = time.time() - start
         except Exception as e:
             print(f"[Atena-RAG] Error: {e}")
-            state["output"] = (
-                "Desculpe, não consegui consultar os guias do IESB agora. "
-                "Tente novamente em instantes."
-            )
+            if state.get("category") == "viajante":
+                state["output"] = (
+                    "Desculpe, não consegui consultar as orientações de saúde do viajante agora. "
+                    "Tente novamente em instantes."
+                )
+            else:
+                state["output"] = (
+                    "Desculpe, não consegui consultar os guias do IESB agora. "
+                    "Tente novamente em instantes."
+                )
             state["timing"]["rag_agent"] = time.time() - start
         return state
 

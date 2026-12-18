@@ -59,10 +59,13 @@ def get_llm(
     """
     provider = get_provider()
     defaults = DEFAULTS.get(provider, DEFAULTS["gemini"])
-    model_id = os.getenv(
-        "FAST_MODEL" if role == "fast" else "PRIMARY_MODEL",
-        defaults[role],
-    )
+    if role == "viajante":
+        model_id = os.getenv("VIAJANTE_MODEL", "us.anthropic.claude-haiku-5-5")
+    else:
+        model_id = os.getenv(
+            "FAST_MODEL" if role == "fast" else "PRIMARY_MODEL",
+            defaults[role],
+        )
 
     cache_key = (provider, model_id, temperature, max_tokens, tuple(stop_sequences or []))
     if cache_key in _cache:
@@ -83,7 +86,10 @@ def get_llm(
     elif provider == "bedrock":
         from src.core.bedrock_lazy import LazyChatBedrock
 
-        model_kwargs = {"temperature": temperature, "max_tokens": max_tokens}
+        model_kwargs = {"max_tokens": max_tokens}
+        # Haiku 5.5 não aceita o parâmetro temperature via Converse API.
+        if "haiku-5-5" not in model_id:
+            model_kwargs["temperature"] = temperature
         if stop_sequences:
             model_kwargs["stop_sequences"] = stop_sequences
         llm = LazyChatBedrock(

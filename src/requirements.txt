@@ -26,6 +26,7 @@ python-dotenv
 httpx
 boto3
 numpy
+beautifulsoup4
 
 # Other
 psycopg2-binary>=2.9.9
