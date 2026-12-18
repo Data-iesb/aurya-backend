@@ -201,6 +201,20 @@ O `aurya-secret` no namespace `custom` contém:
 | `wss://api.dataiesb.com/aurya/ws/{session}` | WebSocket |
 | `https://api.dataiesb.com/aurya/health` | Health check |
 
+### Athena Saúde do Viajante
+
+- Corpus oficial do Ministério da Saúde (10 páginas, 29 seções) em `postgres.aurya.athena_viajante_chunks`.
+- v1 usa contexto completo no prompt (sem busca vetorial) com o modelo `us.anthropic.claude-haiku-5-5`
+  (`VIAJANTE_MODEL`); embeddings Titan v2 (1024d) ficam gravados para uma eventual v2.
+- Agente fixo: `?agent=viajante` na URL do WebSocket.
+- Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
+
+```bash
+python scripts/ingest_saude_viajante_rag.py
+python scripts/collect_saude_viajante.py   # somente dry-run/coleta
+python scripts/eval_viajante.py            # avaliação via WebSocket
+```
+
 ## Estrutura do projeto
 
 ```
