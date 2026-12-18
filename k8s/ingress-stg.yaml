@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aurya-api-stg-nginx
+  namespace: custom
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/websocket-services: aurya-backend-stg-svc
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.dataiesb.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: aurya-backend-stg-svc
+            port:
+              number: 8000
+        path: /aurya-stg(/|$)(.*)
+        pathType: ImplementationSpecific
