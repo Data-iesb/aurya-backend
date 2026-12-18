@@ -29,6 +29,26 @@ RAG_TEMAS = {"iesb", "educacional", "viajante"}
 HISTORY_MESSAGES = 20
 
 
+def _content_to_text(content: Any) -> str:
+    """Extrai apenas os blocos de texto da resposta (ignora blocos de thinking)."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                block_type = block.get("type")
+                if block_type in ("thinking", "redacted_thinking"):
+                    continue
+                text = block.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(part for part in parts if part).strip()
+    return str(content)
+
+
 class AgentState(TypedDict):
     input: str
     agent: Optional[str]
@@ -174,7 +194,9 @@ class AuryaAgent:
                     f"Pergunta: {state['input']}"
                 )
                 response = await self.viajante_llm.ainvoke([HumanMessage(content=prompt)])
-                state["output"] = viajante_rag.resolve_citations(str(response.content), sections)
+                state["output"] = viajante_rag.resolve_citations(
+                    _content_to_text(response.content), sections
+                )
                 state["timing"]["rag_agent"] = time.time() - start
                 return state
 
