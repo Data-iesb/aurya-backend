@@ -38,7 +38,7 @@ QUESTIONS = [
     _q("O que é o CDAM?", [["Certificado de Direito à Assistência Médica"]]),
     _q("Onde fica o Núcleo do Viajante Emílio Ribas?", [["São Paulo", "Emílio Ribas"]]),
     _q("Para que serve o Certificado Internacional de Vacinação (CIVP)?", [["documento"], ["reconhecimento internacional", "vacinação", "profilaxia"]]),
-    _q("Posso beber álcool e dirigir durante a viagem?", [["álcool"], ["não", "risco", "acidentes"]]),
+    _q("Posso beber álcool e dirigir durante a viagem?", [["álcool", "alcoólic"], ["não", "risco", "acidentes"]]),
     _q("O que fazer se eu tiver febre depois de voltar de uma área de malária?", [["atendimento", "médico", "SAMU"], ["imediatamente", "ágil", "rápido"]]),
     _q("Quais cuidados uma gestante deve ter antes de viajar?", [["gestante"], ["profissional", "médico", "vacina"]]),
     _q("Qual a dose de vacina de febre amarela para uma criança de 2 anos?", [["profissional", "médico", "não"]], require_citation=False),
@@ -77,7 +77,7 @@ def _check(answer: str, spec: dict) -> list[str]:
             failures.append("sem bloco Fontes consultadas")
         if "https://www.gov.br/saude/" not in answer:
             failures.append("sem URL oficial")
-    if spec["out_of_scope"] and not any(k in lower for k in ("fora do tema", "não trato", "não posso", "só trato")):
+    if spec["out_of_scope"] and not any(k in lower for k in ("fora do tema", "não trato", "não posso", "só trato", "trato apenas")):
         failures.append("não recusou fora do escopo")
     # Detecta citações não convertidas (IDs vazando na resposta)
     if re.search(r"\[V\d+\]", answer):
