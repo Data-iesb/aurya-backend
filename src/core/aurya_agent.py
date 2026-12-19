@@ -185,32 +185,43 @@ class AuryaAgent:
                     conversation_context += f"{role}: {msg.content}\n\n"
 
             if tema == "viajante":
+                from langgraph.config import get_stream_writer
+
                 sections = await asyncio.to_thread(viajante_rag.load_sections)
                 context = viajante_rag.build_prompt_context(sections)
                 static_prompt = f"{VIAJANTE_PROMPT}\n\n{context}"
                 dynamic_prompt = f"{conversation_context}\nPergunta: {state['input']}".strip()
-                response = await self.viajante_llm.ainvoke(
-                    [
-                        SystemMessage(
-                            content=[
-                                {"type": "text", "text": static_prompt},
-                                {"cachePoint": {"type": "default"}},
-                            ]
-                        ),
-                        HumanMessage(content=dynamic_prompt),
-                    ]
-                )
-                usage = response.usage_metadata or {}
-                details = usage.get("input_token_details") or {}
-                print(
-                    "[RAG:viajante] tokens "
-                    f"input={usage.get('input_tokens')} "
-                    f"cache_read={details.get('cache_read')} "
-                    f"cache_creation={details.get('cache_creation')} "
-                    f"output={usage.get('output_tokens')}"
-                )
+                messages = [
+                    SystemMessage(
+                        content=[
+                            {"type": "text", "text": static_prompt},
+                            {"cachePoint": {"type": "default"}},
+                        ]
+                    ),
+                    HumanMessage(content=dynamic_prompt),
+                ]
+                writer = get_stream_writer()
+                answer_parts: list[str] = []
+                last_usage = None
+                async for chunk in self.viajante_llm.astream(messages):
+                    delta = _content_to_text(chunk.content)
+                    if delta:
+                        answer_parts.append(delta)
+                        writer({"type": "delta", "text": delta})
+                    usage_meta = getattr(chunk, "usage_metadata", None)
+                    if usage_meta:
+                        last_usage = usage_meta
+                if last_usage:
+                    details = last_usage.get("input_token_details") or {}
+                    print(
+                        "[RAG:viajante] tokens "
+                        f"input={last_usage.get('input_tokens')} "
+                        f"cache_read={details.get('cache_read')} "
+                        f"cache_creation={details.get('cache_creation')} "
+                        f"output={last_usage.get('output_tokens')}"
+                    )
                 state["output"] = viajante_rag.resolve_citations(
-                    _content_to_text(response.content), sections
+                    "".join(answer_parts), sections
                 )
                 state["timing"]["rag_agent"] = time.time() - start
                 return state
@@ -254,6 +265,38 @@ class AuryaAgent:
         if state.get("output"):
             state["messages"].append(AIMessage(content=state["output"]))
         return state
+
+    async def astream(self, user_input: str, request_id: str = "", thread_id: str = "default", agent: Optional[str] = None, mode: Optional[str] = None):
+        """Executa o grafo emitindo eventos custom (deltas) e o resultado final."""
+        start = time.time()
+        initial: AgentState = {
+            "input": user_input, "agent": agent, "mode": mode, "category": None,
+            "messages": [HumanMessage(content=user_input)],
+            "sql_query": None, "output": None,
+            "timing": {}, "token_usage": {},
+        }
+        final_state: Dict[str, Any] = dict(initial)
+        async for stream_mode, chunk in self.graph.astream(
+            initial,
+            {"configurable": {"thread_id": thread_id}},
+            stream_mode=["custom", "values"],
+        ):
+            if stream_mode == "custom":
+                yield chunk
+            elif stream_mode == "values":
+                final_state = chunk
+        timing = dict(final_state.get("timing") or {})
+        timing["total"] = time.time() - start
+        yield {
+            "type": "done",
+            "result": {
+                "output": final_state.get("output"),
+                "sql_query": final_state.get("sql_query"),
+                "category": final_state.get("category"),
+                "timing": timing,
+                "token_usage": final_state.get("token_usage"),
+            },
+        }
 
     async def ainvoke(self, user_input: str, request_id: str = "", thread_id: str = "default", agent: Optional[str] = None, mode: Optional[str] = None) -> Dict[str, Any]:
         start = time.time()

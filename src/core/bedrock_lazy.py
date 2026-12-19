@@ -57,6 +57,7 @@ class LazyChatBedrock(Runnable):
                 self._llm = ChatBedrockConverse(
                     model_id=self.model_id,
                     region_name=self.region_name,
+                    disable_streaming=False,
                     **self.model_kwargs,
                 )
             else:
@@ -78,6 +79,12 @@ class LazyChatBedrock(Runnable):
         """Runnable interface - async invoke with retry logic"""
         self._ensure_initialized()
         return await self._ainvoke_with_retry(input, config=config, **kwargs)
+
+    async def astream(self, input: Any, config: Optional[RunnableConfig] = None, **kwargs):
+        """Streaming assíncrono (deltas) usando o modelo subjacente."""
+        self._ensure_initialized()
+        async for chunk in self._llm.astream(input, config=config, **kwargs):
+            yield chunk
 
     async def _ainvoke_with_retry(self, input: Any, config: Optional[RunnableConfig] = None, **kwargs) -> Any:
         """

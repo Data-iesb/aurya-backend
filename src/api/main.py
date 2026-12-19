@@ -133,19 +133,46 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
 
             async with concurrency_semaphore:
                 try:
-                    result = await asyncio.wait_for(
-                        aurya.ainvoke(user_input, request_id=request_id, thread_id=thread_id, agent=agent, mode=mode),
-                        timeout=REQUEST_TIMEOUT_SECONDS
-                    )
-                    await websocket.send_json({
-                        "answer": result.get("output", "No response."),
-                        "query": result.get("sql_query"),
-                        "category": result.get("category"),
-                        "timing": result.get("timing", {}),
-                        "token_usage": result.get("token_usage", {}),
-                        "message_id": message_id,
-                        "request_id": request_id
-                    })
+                    if agent == "viajante":
+                        async def stream_events():
+                            async for event in aurya.astream(
+                                user_input, request_id=request_id, thread_id=thread_id, agent=agent, mode=mode
+                            ):
+                                if event.get("type") == "delta":
+                                    await websocket.send_json({
+                                        "type": "delta",
+                                        "text": event.get("text", ""),
+                                        "message_id": message_id,
+                                        "request_id": request_id,
+                                    })
+                                elif event.get("type") == "done":
+                                    result = event.get("result", {})
+                                    await websocket.send_json({
+                                        "type": "done",
+                                        "answer": result.get("output", "No response."),
+                                        "query": result.get("sql_query"),
+                                        "category": result.get("category"),
+                                        "timing": result.get("timing", {}),
+                                        "token_usage": result.get("token_usage", {}),
+                                        "message_id": message_id,
+                                        "request_id": request_id
+                                    })
+
+                        await asyncio.wait_for(stream_events(), timeout=REQUEST_TIMEOUT_SECONDS)
+                    else:
+                        result = await asyncio.wait_for(
+                            aurya.ainvoke(user_input, request_id=request_id, thread_id=thread_id, agent=agent, mode=mode),
+                            timeout=REQUEST_TIMEOUT_SECONDS
+                        )
+                        await websocket.send_json({
+                            "answer": result.get("output", "No response."),
+                            "query": result.get("sql_query"),
+                            "category": result.get("category"),
+                            "timing": result.get("timing", {}),
+                            "token_usage": result.get("token_usage", {}),
+                            "message_id": message_id,
+                            "request_id": request_id
+                        })
                 except asyncio.TimeoutError:
                     await websocket.send_json({
                         "answer": "Timeout - tente simplificar sua pergunta.",

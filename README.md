@@ -211,6 +211,8 @@ O `aurya-secret` no namespace `custom` contém:
   perguntas sugeridas.
 - Prompt caching do Bedrock habilitado: prompt de sistema + corpus ficam no prefixo estático
   com `cachePoint` (via `ChatBedrockConverse`); histórico e pergunta vão na mensagem dinâmica.
+- Streaming habilitado para `agent=viajante`: o WebSocket envia eventos `{"type":"delta","text":...}`
+  e finaliza com `{"type":"done","answer":...}`; os demais agentes continuam com resposta única.
 - Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
 
 ```bash
