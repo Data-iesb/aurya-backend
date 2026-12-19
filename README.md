@@ -209,6 +209,8 @@ O `aurya-secret` no namespace `custom` contém:
 - Agente fixo: `?agent=viajante` na URL do WebSocket.
 - As respostas não incluem bloco de fontes; a fonte dos dados é exibida na interface abaixo das
   perguntas sugeridas.
+- Prompt caching do Bedrock habilitado: prompt de sistema + corpus ficam no prefixo estático
+  com `cachePoint` (via `ChatBedrockConverse`); histórico e pergunta vão na mensagem dinâmica.
 - Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
 
 ```bash

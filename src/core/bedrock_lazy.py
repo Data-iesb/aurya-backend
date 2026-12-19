@@ -13,7 +13,7 @@ from typing import Optional, Any, List
 from langchain_core.runnables import Runnable, RunnableConfig
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
-from langchain_aws import ChatBedrock
+from langchain_aws import ChatBedrock, ChatBedrockConverse
 from botocore.exceptions import ClientError
 
 
@@ -31,14 +31,16 @@ class LazyChatBedrock(Runnable):
         region_name: str = "us-east-1",
         model_kwargs: Optional[dict] = None,
         max_retries: int = 3,
-        initial_retry_delay: float = 1.0
+        initial_retry_delay: float = 1.0,
+        use_converse: bool = False,
     ):
         # Armazenar parâmetros sem criar o ChatBedrock ainda
         self.model_id = model_id
         self.region_name = region_name
         self.model_kwargs = model_kwargs or {}
-        self._llm: Optional[ChatBedrock] = None
+        self._llm: Optional[ChatBedrock | ChatBedrockConverse] = None
         self._initialized = False
+        self.use_converse = use_converse
 
         # Retry configuration
         self.max_retries = max_retries
@@ -51,11 +53,18 @@ class LazyChatBedrock(Runnable):
         if not self._initialized:
             print(f"[LazyChatBedrock] Initializing on first use: {self.model_id}")
 
-            self._llm = ChatBedrock(
-                model_id=self.model_id,
-                region_name=self.region_name,
-                model_kwargs=self.model_kwargs
-            )
+            if self.use_converse:
+                self._llm = ChatBedrockConverse(
+                    model_id=self.model_id,
+                    region_name=self.region_name,
+                    **self.model_kwargs,
+                )
+            else:
+                self._llm = ChatBedrock(
+                    model_id=self.model_id,
+                    region_name=self.region_name,
+                    model_kwargs=self.model_kwargs
+                )
 
             self._initialized = True
             print(f"[LazyChatBedrock] ✅ Initialized: {self.model_id}")

@@ -96,6 +96,7 @@ def get_llm(
             model_id=model_id,
             region_name=os.getenv("AWS_REGION", "us-east-1"),
             model_kwargs=model_kwargs,
+            use_converse=(role == "viajante"),
         )
 
     else:

@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, TypedDict, Annotated
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
@@ -187,13 +187,28 @@ class AuryaAgent:
             if tema == "viajante":
                 sections = await asyncio.to_thread(viajante_rag.load_sections)
                 context = viajante_rag.build_prompt_context(sections)
-                prompt = (
-                    f"{VIAJANTE_PROMPT}\n\n"
-                    f"{context}\n"
-                    f"{conversation_context}\n"
-                    f"Pergunta: {state['input']}"
+                static_prompt = f"{VIAJANTE_PROMPT}\n\n{context}"
+                dynamic_prompt = f"{conversation_context}\nPergunta: {state['input']}".strip()
+                response = await self.viajante_llm.ainvoke(
+                    [
+                        SystemMessage(
+                            content=[
+                                {"type": "text", "text": static_prompt},
+                                {"cachePoint": {"type": "default"}},
+                            ]
+                        ),
+                        HumanMessage(content=dynamic_prompt),
+                    ]
                 )
-                response = await self.viajante_llm.ainvoke([HumanMessage(content=prompt)])
+                usage = response.usage_metadata or {}
+                details = usage.get("input_token_details") or {}
+                print(
+                    "[RAG:viajante] tokens "
+                    f"input={usage.get('input_tokens')} "
+                    f"cache_read={details.get('cache_read')} "
+                    f"cache_creation={details.get('cache_creation')} "
+                    f"output={usage.get('output_tokens')}"
+                )
                 state["output"] = viajante_rag.resolve_citations(
                     _content_to_text(response.content), sections
                 )
