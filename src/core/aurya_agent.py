@@ -45,7 +45,7 @@ def _content_to_text(content: Any) -> str:
                 text = block.get("text")
                 if isinstance(text, str):
                     parts.append(text)
-        return "\n".join(part for part in parts if part).strip()
+        return "".join(parts)
     return str(content)
 
 
