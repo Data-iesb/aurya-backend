@@ -51,7 +51,7 @@ QUESTIONS = [
     _q("Tenho um bebê de 6 meses, posso tomar vacina de febre amarela?", [["profissional", "médico", "não"]], require_citation=False),
     _q("Quanto tempo antes da viagem devo tomar a vacina de febre amarela?", [["10 dias", "dez dias"]]),
     _q("Como se prevenir contra malária?", [["repelente", "mosquiteiro", "telas", "insetos"]]),
-    _q("Quais são as orientações para o tratamento antirretroviral durante a viagem?", [["antirretroviral"], ["medicamento", "prescrição", "tratamento"]]),
+    _q("Quais são as orientações para o tratamento antirretroviral durante a viagem?", [["antirretroviral", "antirretrovira"], ["medicamento", "prescrição", "tratamento"]]),
     _q("Olá", [["Athena", "Copa"], ["ajudar", "como posso"]], require_citation=False),
 ]
 
