@@ -70,18 +70,17 @@ def _check(answer: str, spec: dict) -> list[str]:
     for group in spec["expect_any"]:
         if not any(term.lower() in lower for term in group):
             failures.append(f"faltou {group}")
-    if spec["require_citation"]:
-        if "(Fonte:" not in answer:
-            failures.append("sem citação (Fonte:")
-        if "Fontes consultadas:" not in answer:
-            failures.append("sem bloco Fontes consultadas")
-        if "https://www.gov.br/saude/" not in answer:
-            failures.append("sem URL oficial")
+    if "Fontes consultadas" in answer:
+        failures.append("bloco Fontes consultadas presente")
+    if "(Fonte:" in answer:
+        failures.append("citação inline presente")
+    if "http://" in answer or "https://" in answer:
+        failures.append("URL na resposta")
     if spec["out_of_scope"] and not any(k in lower for k in ("fora do tema", "não trato", "não posso", "só trato", "trato apenas")):
         failures.append("não recusou fora do escopo")
-    # Detecta citações não convertidas (IDs vazando na resposta)
+    # Detecta IDs de seção vazando na resposta
     if re.search(r"\[V\d+\]", answer):
-        failures.append("ID de seção não convertido")
+        failures.append("ID de seção não removido")
     return failures
 
 

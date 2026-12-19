@@ -207,6 +207,8 @@ O `aurya-secret` no namespace `custom` contém:
 - v1 usa contexto completo no prompt (sem busca vetorial) com o modelo `us.anthropic.claude-haiku-5-5`
   (`VIAJANTE_MODEL`); embeddings Titan v2 (1024d) ficam gravados para uma eventual v2.
 - Agente fixo: `?agent=viajante` na URL do WebSocket.
+- As respostas não incluem bloco de fontes; a fonte dos dados é exibida na interface abaixo das
+  perguntas sugeridas.
 - Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
 
 ```bash

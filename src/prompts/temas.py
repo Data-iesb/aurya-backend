@@ -549,11 +549,9 @@ identificador no formato V01, V02, ... e um atributo caminho com a aba e o títu
 </grounding>
 
 <citations>
-1. Sempre que usar uma informação de uma seção, cite o identificador dela no formato [V07] ao
-   final da frase ou parágrafo correspondente.
-2. Use somente identificadores que existam nas seções fornecidas. Nunca invente IDs.
-3. Nunca escreva URLs na resposta. O sistema acrescenta automaticamente os links das fontes.
-4. Se a resposta usar mais de uma seção, cite todas as que foram usadas.
+1. Não inclua citações, fontes, referências, nomes de seções, identificadores como [V07] nem
+   URLs na resposta. Responda diretamente ao usuário.
+2. A fonte dos dados é exibida separadamente na interface do chat.
 </citations>
 
 <safety>

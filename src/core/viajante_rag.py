@@ -79,29 +79,11 @@ def build_prompt_context(sections: tuple[dict[str, Any], ...]) -> str:
 
 
 def resolve_citations(answer: str, sections: tuple[dict[str, Any], ...]) -> str:
-    """Troca [V07] por (Fonte: Aba › Seção) e acrescenta os links consultados."""
-    by_id = {section["section_id"]: section for section in sections}
-    cited: list[str] = []
-    invalid: list[str] = []
-
-    def replace(match: re.Match[str]) -> str:
-        section_id = match.group(1)
-        section = by_id.get(section_id)
-        if not section:
-            invalid.append(section_id)
-            return ""
-        if section_id not in cited:
-            cited.append(section_id)
-        return f"(Fonte: {_section_label(section)})"
-
-    text = _SECTION_ID_RE.sub(replace, answer)
-    text = re.sub(r"[ \t]{2,}", " ", text).strip()
-
-    if invalid:
-        print(f"[RAG:viajante] Citações inválidas removidas: {', '.join(sorted(set(invalid)))}")
-
-    if cited:
-        lines = [f"- {_section_label(by_id[sid])}: {by_id[sid]['url']}" for sid in cited]
-        text += "\n\nFontes consultadas:\n" + "\n".join(lines)
-
-    return text
+    """Remove eventuais IDs de citação ou bloco de fontes gerados pelo modelo."""
+    text = _SECTION_ID_RE.sub("", answer)
+    text = re.sub(r"(?is)\n*\s*Fontes consultadas:.*\Z", "", text)
+    text = re.sub(r"\(Fonte:[^)]*\)", "", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\s+([.,;:])", r"\1", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
