@@ -1,4 +1,4 @@
-"""RAG da Athena Saúde do Viajante.
+"""RAG da Athena Copa do Mundo Feminina, cuidados com a saúde (corpus Saúde do Viajante).
 
 O corpus é pequeno (~30 mil caracteres): na v1 todas as seções são carregadas do
 Postgres (schema ``aurya``, via Trino) e enviadas em ordem no prompt. Os embeddings

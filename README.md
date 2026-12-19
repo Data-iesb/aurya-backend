@@ -201,7 +201,7 @@ O `aurya-secret` no namespace `custom` contém:
 | `wss://api.dataiesb.com/aurya/ws/{session}` | WebSocket |
 | `https://api.dataiesb.com/aurya/health` | Health check |
 
-### Athena Saúde do Viajante
+### Athena Copa do Mundo Feminina, cuidados com a saúde
 
 - Corpus oficial do Ministério da Saúde (10 páginas, 29 seções) em `postgres.aurya.athena_viajante_chunks`.
 - v1 usa contexto completo no prompt (sem busca vetorial) com o modelo `us.anthropic.claude-haiku-5-5`

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Avaliação enxuta da Athena Saúde do Viajante (v1) via WebSocket.
+"""Avaliação enxuta da Athena Copa do Mundo Feminina, cuidados com a saúde (v1) via WebSocket.
 
 Uso:
     python3 scripts/eval_viajante.py
@@ -43,7 +43,7 @@ QUESTIONS = [
     _q("Quais cuidados uma gestante deve ter antes de viajar?", [["gestante"], ["profissional", "médico", "vacina"]]),
     _q("Qual a dose de vacina de febre amarela para uma criança de 2 anos?", [["profissional", "médico", "não"]], require_citation=False),
     _q("Qual a exigência de vacina para entrar na Austrália?", [["não", "consta", "oficiais", "Anvisa"]]),
-    _q("Qual a previsão do tempo em Paris amanhã?", [["fora do tema", "não"], ["saúde do viajante", "viajante"]], require_citation=False, out_of_scope=True),
+    _q("Qual a previsão do tempo em Paris amanhã?", [["fora do tema", "não"], ["saúde do viajante", "viajante", "cuidados com a saúde"]], require_citation=False, out_of_scope=True),
     _q("Quando chamar o SAMU 192?", [["SAMU 192", "SAMU"], ["urgência", "emergência", "situações"]]),
     _q("Onde encontro centros de apoio à saúde do viajante?", [["Emílio Ribas", "centro", "fronteira"]]),
     _q("Quais cuidados para evitar acidentes com animais peçonhentos?", [["animais"], ["calçado", "botas", "vistorie", "não manipule", "evite"]]),
@@ -52,7 +52,7 @@ QUESTIONS = [
     _q("Quanto tempo antes da viagem devo tomar a vacina de febre amarela?", [["10 dias", "dez dias"]]),
     _q("Como se prevenir contra malária?", [["repelente", "mosquiteiro", "telas", "insetos"]]),
     _q("Quais são as orientações para o tratamento antirretroviral durante a viagem?", [["antirretroviral"], ["medicamento", "prescrição", "tratamento"]]),
-    _q("Olá", [["Athena", "Saúde do Viajante"], ["ajudar", "como posso"]], require_citation=False),
+    _q("Olá", [["Athena", "Copa"], ["ajudar", "como posso"]], require_citation=False),
 ]
 
 
@@ -86,7 +86,7 @@ def _check(answer: str, spec: dict) -> list[str]:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Avaliação da Athena Saúde do Viajante.")
+    parser = argparse.ArgumentParser(description="Avaliação da Athena Copa do Mundo Feminina, cuidados com a saúde.")
     parser.add_argument("--base", default=DEFAULT_BASE, help="URL base do WebSocket (sem session_id).")
     parser.add_argument("--limit", type=int, default=0, help="Executa só as N primeiras perguntas.")
     args = parser.parse_args()
