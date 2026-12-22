@@ -27,6 +27,7 @@ httpx
 boto3
 numpy
 beautifulsoup4
+langdetect
 
 # Other
 psycopg2-binary>=2.9.9

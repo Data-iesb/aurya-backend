@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Tuple, Optional
 from collections import defaultdict
 from dotenv import load_dotenv
+from langdetect import DetectorFactory, LangDetectException, detect
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -300,19 +301,64 @@ def _clean_text_for_tts(text: str) -> str:
     return clean.strip()[:3000]
 
 
+TTS_VOICES = {
+    "pt": ("Camila", "pt-BR"),
+    "en": ("Joanna", "en-US"),
+    "es": ("Lucia", "es-ES"),
+    "fr": ("Lea", "fr-FR"),
+    "de": ("Vicki", "de-DE"),
+    "it": ("Bianca", "it-IT"),
+    "ja": ("Kazuha", "ja-JP"),
+    "ko": ("Seoyeon", "ko-KR"),
+    "zh": ("Zhiyu", "cmn-CN"),
+    "ar": ("Hala", "ar-AE"),
+    "nl": ("Laura", "nl-NL"),
+    "pl": ("Ola", "pl-PL"),
+    "sv": ("Elin", "sv-SE"),
+    "da": ("Sofie", "da-DK"),
+    "fi": ("Suvi", "fi-FI"),
+    "cs": ("Jitka", "cs-CZ"),
+    "tr": ("Burcu", "tr-TR"),
+    "no": ("Ida", "nb-NO"),
+    "nb": ("Ida", "nb-NO"),
+    "ca": ("Arlet", "ca-ES"),
+}
+DEFAULT_TTS_VOICE = ("Joanna", "en-US")
+
+DetectorFactory.seed = 0
+
+
+def _detect_tts_language(text: str) -> str:
+    try:
+        return detect(text[:2000])
+    except LangDetectException:
+        return "pt"
+
+
+def _voice_for_language(language: str) -> tuple[str, str]:
+    lang = language.lower()
+    if lang in TTS_VOICES:
+        return TTS_VOICES[lang]
+    base = lang.split("-")[0]
+    return TTS_VOICES.get(base, DEFAULT_TTS_VOICE)
+
+
 @app.post("/tts")
 async def tts(req: TTSRequest):
     import boto3
-    clean = _clean_text_for_tts(req.text)
+    clean = _clean_text_for_tts(req.text) or req.text.strip()[:3000]
+    language = _detect_tts_language(clean)
+    voice_id, voice_locale = _voice_for_language(language)
+    print(f"[TTS] language={language} voice={voice_id} ({voice_locale})")
     region = os.getenv("AWS_DEFAULT_REGION", "us-east-1")
     polly = boto3.client("polly", region_name=region)
     s3 = boto3.client("s3", region_name=region)
-    resp = polly.synthesize_speech(Text=clean, OutputFormat="mp3", VoiceId="Camila", Engine="neural")
+    resp = polly.synthesize_speech(Text=clean, OutputFormat="mp3", VoiceId=voice_id, Engine="neural")
     key = f"tts/{uuid.uuid4().hex}.mp3"
     bucket = "aurya.dataiesb.com"
     s3.put_object(Bucket=bucket, Key=key, Body=resp["AudioStream"].read(), ContentType="audio/mpeg")
     url = s3.generate_presigned_url("get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=300)
-    return {"url": url}
+    return {"url": url, "language": language, "voice": voice_id, "voice_locale": voice_locale}
 
 
 @app.get("/health")

@@ -215,6 +215,8 @@ O `aurya-secret` no namespace `custom` contém:
   e finaliza com `{"type":"done","answer":...}`; os demais agentes continuam com resposta única.
 - Multilíngue: o modelo identifica o idioma da pergunta e responde no mesmo idioma, traduzindo
   o conteúdo oficial (que permanece em PT-BR) e preservando telefones, endereços e siglas.
+- TTS (`POST /tts`): detecta o idioma do texto e escolhe a voz neural correspondente no Amazon
+  Polly (pt-BR Camila, en-US Joanna, es-ES Lucia etc.); idiomas sem voz usam fallback en-US.
 - Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
 
 ```bash
