@@ -213,6 +213,8 @@ O `aurya-secret` no namespace `custom` contém:
   com `cachePoint` (via `ChatBedrockConverse`); histórico e pergunta vão na mensagem dinâmica.
 - Streaming habilitado para `agent=viajante`: o WebSocket envia eventos `{"type":"delta","text":...}`
   e finaliza com `{"type":"done","answer":...}`; os demais agentes continuam com resposta única.
+- Multilíngue: o modelo identifica o idioma da pergunta e responde no mesmo idioma, traduzindo
+  o conteúdo oficial (que permanece em PT-BR) e preservando telefones, endereços e siglas.
 - Ingestão/atualização do corpus (no pod, com `PYTHONPATH=.`):
 
 ```bash

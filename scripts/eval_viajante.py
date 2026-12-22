@@ -52,6 +52,8 @@ QUESTIONS = [
     _q("Quanto tempo antes da viagem devo tomar a vacina de febre amarela?", [["10 dias", "dez dias"]]),
     _q("Como se prevenir contra malária?", [["repelente", "mosquiteiro", "telas", "insetos"]]),
     _q("Quais são as orientações para o tratamento antirretroviral durante a viagem?", [["antirretroviral", "antirretrovira"], ["medicamento", "prescrição", "tratamento"]]),
+    _q("What is CDAM and what is it for?", [["certificate", "certificado"], ["health", "medical", "assistance", "assistência"]], require_citation=False),
+    _q("¿Cuáles son los cuidados básicos que debo tomar antes de viajar?", [["agua", "alimentos"], ["vacunas", "descanso", "salud", "viaje"]], require_citation=False),
     _q("Olá", [["Athena", "Copa"], ["ajudar", "como posso"]], require_citation=False),
 ]
 
